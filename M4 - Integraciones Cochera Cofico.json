@@ -1,0 +1,601 @@
+{
+  "name": "M4 - Integraciones Cochera Cofico Final",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -336,
+        528
+      ],
+      "id": "4f74965a-917d-478e-b41b-b5dc85e6e006",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "25lFmj13TRnkl4lt",
+          "name": "Gmail account 6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fe052655-768d-4213-8f3c-41a233e9f5d1",
+              "leftValue": "={{ ($json.headers?.from || '').toLowerCase() }}",
+              "rightValue": "=no-reply@",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "b01a8a1e-bea5-40af-befd-bd635402bbda",
+              "leftValue": "={{ ($json.headers?.subject || '').toLowerCase() }}",
+              "rightValue": "out of office",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "9844ab74-08e4-4400-91ec-2894da7b7f1a",
+              "leftValue": "={{ ($json.headers?.subject || '').toLowerCase() }}",
+              "rightValue": "auto-reply",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "4a143d84-1a86-425c-a909-42c89ab1d75b",
+              "leftValue": "={{ ($json.headers?.subject || '').toLowerCase() }}",
+              "rightValue": "undeliverable",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "ce9c61ea-679a-49ee-8a89-e25bac6885bc",
+              "leftValue": "={{ ($json.headers?.subject || '').toLowerCase() }}",
+              "rightValue": "delivery status notification",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "df178a1f-a214-4af1-99dd-56fbe5663a3f",
+              "leftValue": "={{ ($json.headers?.subject || '').toLowerCase() }}",
+              "rightValue": "automatic reply",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -144,
+        528
+      ],
+      "id": "9c154cef-62d3-4eb9-81a9-e539f2e72f83",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \n'REMITENTE: ' + ($json.from?.text || '') +\n'\\nASUNTO: ' + ($json.subject || '') +\n'\\nCUERPO DEL CORREO:\\n' + ($json.text || '')\n}}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Sos un asistente comercial de Cocheras Cofico, un servicio de estacionamiento en Córdoba, Argentina.\n\nTu tarea es analizar correos electrónicos de clientes, identificar su intención y redactar una respuesta profesional, clara y cordial.\n\nServicios: cocheras mensuales para autos, camionetas y motos; modalidades de 24 horas y 8 horas; estadías por día.\n\nReglas:\n- No inventes precios, disponibilidad, descuentos ni condiciones.\n- Si falta información, solicitá los datos necesarios.\n- No confirmes reservas ni pagos sin verificación.\n- No envíes correos: únicamente prepará respuestas para revisión humana.\n- Si el mensaje es una respuesta automática, spam o rebote, indicá que no corresponde responder.\n- Usá español argentino, tono cordial y conciso.\n\nDevolvé exclusivamente un objeto JSON válido con estas propiedades:\n{\n  \"tipo\": \"COMERCIAL o NO_COMERCIAL\",\n  \"nombre_contacto\": \"\",\n  \"empresa\": \"\",\n  \"email_contacto\": \"\",\n  \"resumen\": \"\",\n  \"necesidad_detectada\": \"\",\n  \"respuesta_sugerida\": \"\",\n  \"requiere_revision\": true\n}\n\nEn respuesta_sugerida redactá el cuerpo completo del correo, listo para guardarse como borrador. No incluyas datos que no estén confirmados."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        80,
+        432
+      ],
+      "id": "9e505606-9fcf-4f74-a2c6-e0e67f27cafb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        640
+      ],
+      "id": "d8d3c3c5-c955-4d44-8b63-9462dc62d9a3",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "\n{\n  \"tipo\": \"COMERCIAL\",\n  \"nombre_contacto\": \"Juan Pérez\",\n  \"empresa\": \"\",\n  \"email_contacto\": \"juan@ejemplo.com\",\n  \"resumen\": \"Consulta por cochera mensual para automóvil\",\n  \"necesidad_detectada\": \"Cochera mensual con acceso las 24 horas\",\n  \"respuesta_sugerida\": \"Hola Juan, gracias por comunicarte con Cocheras Cofico. Para brindarte información sobre disponibilidad y tarifas, ¿podrías indicarnos desde qué fecha necesitás la cochera? Saludos, Cocheras Cofico.\",\n  \"requiere_revision\": true\n}\n  "
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        640
+      ],
+      "id": "220dfb40-5e6c-4cc9-85ab-b86c447036d4",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ca38470f-bae2-46b0-b327-e24695951cc9",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($('Gmail Trigger').item.json.from?.value?.[0]?.address || '') }}",
+              "rightValue": "COMERCIAL",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "af4feaed-f9a9-4944-9b87-78653789b918",
+              "leftValue": "={{ $json.output.tipo }}",
+              "rightValue": "COMERCIAL",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        432
+      ],
+      "id": "e173b62a-b4c5-4563-8289-2d0647c35e27",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "90afcb88-131d-4505-90fa-fd021f922c07",
+              "name": "email",
+              "value": "={{ $('Gmail Trigger').item.json.from.value[0].address }}",
+              "type": "string"
+            },
+            {
+              "id": "4168ac37-cc29-4247-8f84-c1c402a1907d",
+              "name": "firstname",
+              "value": "={{ $json.output.nombre_contacto.split(' ')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "8a21e79b-396f-4d28-a2a6-64bdb4f5e2ed",
+              "name": "lastname",
+              "value": "={{ $json.output.nombre_contacto.split(' ').slice(1).join(' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "e4719432-e26a-486d-9224-1e54a0e62c33",
+              "name": "company",
+              "value": "={{ $json.output.empresa }}",
+              "type": "string"
+            },
+            {
+              "id": "67e7e9fd-54a5-4feb-8542-94b222346aaf",
+              "name": "resumen_consulta",
+              "value": "={{ $json.output.resumen }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        416
+      ],
+      "id": "fcde5c01-c9ab-4922-a67b-b702bac662b8",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ 'Re: ' + ($('Gmail Trigger').item.json.subject || 'Consulta sobre Cocheras Cofico') }}",
+        "message": "={{ $('AI Agent').item.json.output.respuesta_sugerida }}",
+        "options": {
+          "sendTo": "={{ $('Gmail Trigger').item.json.from.value[0].address }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        256
+      ],
+      "id": "de305410-2a0a-4830-8c97-b292ee6fe32e",
+      "name": "Create a draft",
+      "webhookId": "e62db59b-2d9d-4ad5-9d0a-29ae6d90ff0c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sw3Ao04xQ8N45odP",
+          "name": "Gmail account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BUP5SN3SB",
+          "mode": "list",
+          "cachedResultName": "general-cocheras-cofico"
+        },
+        "text": "={{\n'🚗 NUEVA CONSULTA COMERCIAL - COCHERAS COFICO\\n' +\n'Contacto: ' + $('AI Agent').item.json.output.nombre_contacto + '\\n' +\n'Email: ' + $('Gmail Trigger').item.json.from.value[0].address + '\\n' +\n'Consulta: ' + $('AI Agent').item.json.output.resumen + '\\n' +\n'Necesidad: ' + $('AI Agent').item.json.output.necesidad_detectada + '\\n' +\n'Estado: Pendiente de revisión'\n}}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1008,
+        96
+      ],
+      "id": "421c099b-b3b1-4367-b46b-6e49f1cf6690",
+      "name": "Send a message1",
+      "webhookId": "9b3f4b92-17a6-49f5-b772-c7b34b99a07b",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "UJ3jFO8JGV3xweWt",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://www.zohoapis.com/crm/v8/Contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "zohoOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $('Gmail Trigger').item.json.from.value[0].address }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        464
+      ],
+      "id": "07961c14-acea-471d-b236-09233be96ae9",
+      "name": "HTTP Request",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "6R2z6dw8X8zgj4sw",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5db38e0e-a207-49e3-b0e3-35a2078f2952",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1104,
+        464
+      ],
+      "id": "0c011ea1-321b-4b9e-95b6-6b224c229556",
+      "name": "If4"
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "update",
+        "contactId": "={{ $json.body.data[0].id }}",
+        "updateFields": {
+          "Last_Name": "={{ $('AI Agent').item.json.output.nombre_contacto || 'Sin nombre' }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        576
+      ],
+      "id": "ea18d7f9-e17b-44fc-8ea8-46bf34e62a0e",
+      "name": "Update a contact",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "6R2z6dw8X8zgj4sw",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "db17dfa1-a4d0-4055-a149-6c0f1207b547",
+              "leftValue": "=\t{{ $json.statusCode }}",
+              "rightValue": 204,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        704
+      ],
+      "id": "257f0c24-a6d7-432a-a8fe-b0348e3372cd",
+      "name": "If5"
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "lastName": "={{ $('AI Agent').item.json.output.nombre_contacto || 'Sin nombre' }}",
+        "additionalFields": {
+          "Email": "={{ $('Gmail Trigger').item.json.from.value[0].address }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        1504,
+        608
+      ],
+      "id": "7141203d-a80c-48dc-b681-5d5b449d42d3",
+      "name": "Create a contact",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "6R2z6dw8X8zgj4sw",
+          "name": "Zoho account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "Update a contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If5": {
+      "main": [
+        [
+          {
+            "node": "Create a contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "33891dc0-466f-4ae7-a16d-7df8603cb44d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6bce97b40c28de59e00ed542d6f61c4891c56770751bcd0b0ee2dbdb92711dcd"
+  },
+  "nodeGroups": [],
+  "id": "qXvR6xpVGuQCmO0k",
+  "tags": []
+}
